@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wafer 불량 예측 대시보드</title>
+<style>
+:root{--bg:#eef3f1;--card:#fff;--tx:#12302a;--mut:#5d7a72;--bd:#d5e3de;--g1:#00594f;--g2:#2fb383;--g3:#9fdcc3;--red:#d64545;--amb:#e8a33d;--blu:#3b7ea1;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a17;--card:#162622;--tx:#e6f2ee;--mut:#92b0a7;--bd:#274039;--g1:#5fd1a8;--g2:#2fb383;--g3:#1d5a49;--red:#ef6b6b;--amb:#f0b45a;--blu:#6fb1d3}}
+:root[data-theme="dark"]{--bg:#0e1a17;--card:#162622;--tx:#e6f2ee;--mut:#92b0a7;--bd:#274039;--g1:#5fd1a8;--g2:#2fb383;--g3:#1d5a49;--red:#ef6b6b;--amb:#f0b45a;--blu:#6fb1d3}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:14px}
+header{background:var(--g1);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) header{color:#0e1a17}}
+header h1{font-size:17px;margin:0;flex:1 1 300px}
+header small{opacity:.85}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 20px 0}
+nav button{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:7px 14px;border-radius:6px 6px 0 0;cursor:pointer;font:inherit}
+nav button.on{background:var(--g1);color:#fff;border-color:var(--g1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) nav button.on{color:#0e1a17}}
+main{padding:14px 20px 28px;max-width:1280px;margin:0 auto}
+.page{display:none}.page.on{display:block}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(12,1fr)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px;grid-column:span 12;min-width:0}
+@media(min-width:760px){.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}}
+h2{font-size:13px;margin:0 0 10px;color:var(--mut);font-weight:600}
+.kpi .v{font-size:30px;font-weight:700;color:var(--g1)}
+.kpi .v.r{color:var(--red)}
+.kpi .n{font-size:12px;color:var(--mut);margin-top:2px}
+.bar{display:grid;grid-template-columns:96px 1fr 52px;gap:8px;align-items:center;margin:6px 0;font-size:12.5px}
+.bar .t{height:16px;background:var(--bd);border-radius:3px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--g2)}
+.bar .t i.r{background:var(--red)}.bar .t i.a{background:var(--amb)}.bar .t i.b{background:var(--blu)}
+.bar b{text-align:right}
+.note{font-size:12px;color:var(--mut);margin-top:8px;line-height:1.5}
+.tag{display:inline-block;background:var(--g3);color:var(--tx);border-radius:10px;padding:2px 9px;font-size:11.5px;margin:2px 3px 2px 0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600}
+td.hi{color:var(--red);font-weight:700}
+.chart{width:100%;overflow-x:auto}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.filters label{font-size:12px;color:var(--mut)}
+select{font:inherit;padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx)}
+.rep{font-size:13px;line-height:1.65}.rep li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>공정 Parameter와 Chamber 부하 분석 기반 Wafer 불량 예측 대시보드</h1>
+  <small>DSA 프로젝트 26-1기 · 세미나이팀</small>
+</header>
+<nav id="nav"></nav>
+<main>
+
+<section class="page on" id="p0">
+  <div class="grid">
+    <div class="card kpi s3"><h2>전체 Wafer 데이터</h2><div class="v">17,040</div><div class="n">6개 공정 · 42개 Feature</div></div>
+    <div class="card kpi s3"><h2>테스트 불량 위험 비율 (발표자료)</h2><div class="v r">15.1%</div><div class="n">1,000건 중 151건 (정상 849건)</div></div>
+    <div class="card kpi s3"><h2>패턴 불량 Wafer</h2><div class="v r">1,240</div><div class="n">전체의 7.3% · 정상 15,800장</div></div>
+    <div class="card kpi s3"><h2>전체 불량 Chip 비율</h2><div class="v">23.2%</div><div class="n">Wafer당 평균 불량 Chip 103.1개</div></div>
+
+    <div class="card s7"><h2>일자별 평균 불량 Chip 비율 (%) — 실데이터, 2/17~3/8</h2><div class="chart" id="daily"></div>
+      <div class="note">2/21 (36.3%)에 급등, 3/6 (14.7%)에 최저. 불량률 = Defect_Count ÷ (Normal+Defect). 2/28부터 일 생산량이 1,080장에서 540장으로 감소.</div></div>
+    <div class="card s5"><h2>불량 패턴 분포 (학습 Wafer 수, 7종)</h2><div id="patTrain"></div></div>
+
+    <div class="card s6"><h2>테스트셋 예측 불량 유형 분포 (151건, 발표자료)</h2><div id="patTest"></div></div>
+    <div class="card s6"><h2>핵심 인사이트</h2>
+      <ul class="rep">
+        <li>Wafer 불량은 공정 Parameter의 복합 작용과 Chamber 편차에 의해 결정됨</li>
+        <li>패턴 불량 1,240장 중 Edge-Loc(570)과 Loc(310)이 71%</li>
+        <li>평균 불량 Chip 수: Loc 286, Scratch·Edge-Loc 262로 높고 정상 Wafer는 91 — 패턴 불량 Wafer는 약 2.4~3.2배</li>
+        <li>에칭 Chamber 3의 평균 Target 106.5로 최고 (CH1 100.5)</li>
+      </ul></div>
+  </div>
+</section>
+
+<section class="page" id="p1">
+  <div class="filters"><label>공정 선택</label>
+    <select id="procSel"><option value="all">전체</option></select></div>
+  <div class="grid">
+    <div class="card s6"><h2>핵심 영향 변수 (공정별)</h2><div id="infl"></div>
+      <div class="note" id="inflNote"></div></div>
+    <div class="card s6"><h2>Chamber별 비교</h2>
+      <table id="chTbl"></table>
+      <div class="note">빨간 값이 챔버 중 최대. 에칭 CH3, 산화 CH3, 노광·포토 CH1/CH2가 불리하고 노광·포토 CH3은 가장 양호해 벤치마킹 대상. 이온주입 Chamber_Num은 데이터상 에칭 챔버와 값이 동일해 별도 표기하지 않음.</div></div>
+    <div class="card s6"><h2>산화 공정: 평균 불량 Chip 비율 (%)</h2><div id="oxi"></div>
+      <div class="note">Dry 방식이 Wet보다 불량 Chip 비율이 약 2%p 높음. 700nm 달성률은 발표자료 기준 Dry 92.3% · Wet 88.0%.</div></div>
+    <div class="card s6"><h2>관리 이탈 기준 (발표자료)</h2>
+      <span class="tag">N2_HMDS 18 이상 시 회피</span>
+      <span class="tag">Line_CD 선폭 규격 이탈 시 불량률 상승</span>
+      <span class="tag">TBI (온도 3변수 z-score 결합) ρ = 0.251</span>
+      <span class="tag">Thin F2 / F4 · Avg Etch Rate 상관 높음</span>
+      <div class="note">포토 Top 3 (temp_softbake·spin3·N2_HMDS) 누적 중요도 58.7%.</div></div>
+  </div>
+</section>
+
+<section class="page" id="p2">
+  <div class="grid">
+    <div class="card s4"><h2>R² (발표자료)</h2><div class="kpi"><div class="v">0.9951</div></div><div class="note">타겟 변동을 거의 완전하게 설명</div></div>
+    <div class="card s4"><h2>MAE</h2><div class="kpi"><div class="v">1.325</div></div><div class="note">평균적으로 불량 Chip 약 1.3개 오차</div></div>
+    <div class="card s4"><h2>RMSE</h2><div class="kpi"><div class="v r">4.648</div></div><div class="note">MAE 대비 큼 → 극단 Outlier 샘플 존재</div></div>
+
+    <div class="card s6"><h2>모델 검증 요약</h2>
+      <ul class="rep">
+        <li>잔차는 0 근처에 집중하나 −120 ~ +50까지 Heavy-Tail 분포</li>
+        <li>K-S 검정: Train/Test 분포 차이 유의하지 않음 (p &gt; 0.05)</li>
+        <li>한계: 학습 데이터가 정제되어 Leakage 가능성 → 실데이터 검증 필요</li>
+      </ul></div>
+    <div class="card s6"><h2>예측 결과 샘플 (발표자료)</h2>
+      <table><tr><th>No_Die</th><th>판정</th><th>확률</th><th>유형</th><th>주요 원인</th></tr>
+      <tr><td>TEST_DIE_0005</td><td>위험</td><td class="hi">56.0%</td><td>Edge-Loc</td><td>spin2, Flux60s, temp_HMDS_bake</td></tr>
+      <tr><td>TEST_DIE_0013</td><td>위험</td><td class="hi">66.0%</td><td>Center</td><td>Wavelength, Line_CD, photoresist_bake</td></tr>
+      <tr><td>TEST_DIE_0034</td><td>위험</td><td class="hi">60.0%</td><td>Edge-Loc</td><td>Thin F4, Flux160s, temp_HMDS_bake</td></tr></table></div>
+  </div>
+</section>
+
+<section class="page" id="p3">
+  <div class="grid">
+    <div class="card kpi s3"><h2>예상 수율</h2><div class="v">83.2%</div><div class="n">예측 불량률 16.8%</div></div>
+    <div class="card kpi s3"><h2>관리 스펙 대비</h2><div class="v r">+1.8%p</div><div class="n">스펙 15.0% 초과</div></div>
+    <div class="card kpi s3"><h2>평균 불량 Chip</h2><div class="v">113.83</div><div class="n">개 / Die</div></div>
+    <div class="card kpi s3"><h2>주요 불량 유형</h2><div class="v">Edge-Loc</div><div class="n">95건 · Loc 43건</div></div>
+
+    <div class="card s6"><h2>주요 이상 파라미터 (이상 점수)</h2><div id="anom"></div>
+      <div class="note">상위 3개 모두 에칭 잔막 두께 항목 (Thin F4·F2·F1).</div></div>
+    <div class="card s6"><h2>핵심 이상 징후</h2>
+      <ul class="rep">
+        <li>Thin F4: 정상 평균(282.0 Å) 대비 105.8% 증가, 580.5 Å으로 상한 근접</li>
+        <li>Oxid_time: 정상 평균(96.96s) 대비 125.2% 초과, 218.3s</li>
+        <li>Ox_Chamber 3호기 불량률 22.47% 등 챔버 편차 확인</li>
+      </ul>
+      <h2 style="margin-top:12px">자동 조치 리포트 구성</h2>
+      <span class="tag">예측 요약</span><span class="tag">원인 진단</span><span class="tag">Parameter 조정 제안</span><span class="tag">기대효과·주의사항</span><span class="tag">다음 단계</span></div>
+  </div>
+</section>
+</main>
+
+<script>
+const pages=["개요","공정·챔버 분석","예측 모델 성능","AI Agent 조치"];
+const nav=document.getElementById("nav");
+pages.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;if(!i)b.className="on";
+ b.onclick=()=>show(i);nav.appendChild(b)});
+function show(i){document.querySelectorAll(".page").forEach((p,j)=>p.classList.toggle("on",i===j));
+ [...nav.children].forEach((b,j)=>b.classList.toggle("on",i===j));}
+
+function bars(id,data,max,unit,cls){
+ const el=document.getElementById(id);
+ el.innerHTML=data.map(([n,v,c])=>`<div class="bar"><span>${n}</span><span class="t"><i class="${c||cls||""}" style="width:${v/max*100}%"></i></span><b>${v}${unit||""}</b></div>`).join("");
+}
+bars("patTrain",[["Edge-Loc",570],["Loc",310],["Random",110],["Center",100],["Scratch",70],["Near-full",40],["Edge-Ring",40]],570);
+bars("patTest",[["Edge-Loc",68],["Loc",38],["Center",15],["Random",12],["Scratch",11],["Edge-Ring",4],["Near-full",3]],68,"건","r");
+bars("oxi",[["Dry (9,900장)",23.18],["Wet (7,140장)",21.14],["Ox CH1",21.95],["Ox CH2",22.53],["Ox CH3",22.55]],30,"%","b");
+bars("anom",[["Thin F4",46.4,"r"],["Thin F2",29.2,"a"],["Thin F1",29.2,"a"],["spin3",19.0],["Wavelength",17.3]],50);
+
+// daily line chart (values read from deck chart, approximate)
+const labels=["2/17","2/18","2/19","2/20","2/21","2/22","2/23","2/24","2/25","2/26","2/27","2/28","3/1","3/2","3/3","3/4","3/5","3/6","3/7","3/8"];
+const vals=[21.2,19.5,24.5,20.9,36.3,22.4,21.4,21.8,22.7,21.0,19.2,20.2,21.8,24.6,19.9,24.7,19.8,14.7,24.2,21.5];
+(function(){const W=640,H=230,L=34,B=26,T=10,R=10,mn=10,mx=40;
+ const x=i=>L+i*(W-L-R)/(vals.length-1),y=v=>T+(mx-v)/(mx-mn)*(H-T-B);
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:480px">`;
+ [10,20,30,40].forEach(g=>s+=`<line x1="${L}" x2="${W-R}" y1="${y(g)}" y2="${y(g)}" stroke="var(--bd)"/><text x="${L-6}" y="${y(g)+4}" font-size="10" text-anchor="end" fill="var(--mut)">${g}</text>`);
+ s+=`<polyline fill="none" stroke="var(--g2)" stroke-width="2" points="${vals.map((v,i)=>x(i)+","+y(v)).join(" ")}"/>`;
+ vals.forEach((v,i)=>{const hot=v>30||v<16;s+=`<circle cx="${x(i)}" cy="${y(v)}" r="${hot?5:3}" fill="${hot?"var(--red)":"var(--g2)"}"><title>${labels[i]}: ${v}%</title></circle>`;
+  if(i%2===0)s+=`<text x="${x(i)}" y="${H-8}" font-size="10" text-anchor="middle" fill="var(--mut)">${labels[i]}</text>`});
+ document.getElementById("daily").innerHTML=s+"</svg>";})();
+
+// process / chamber page
+const infl={
+ "포토":{d:[["resist_target (+)",16.5],["temp_softbake (−)",13.5],["spin3 (−)",11.2],["time_softbake (+)",9.0],["N2_HMDS (−)",3.8]],n:"Target과의 Spearman ρ × 100 (실데이터). (+) 증가 시 불량 증가, (−) 증가 시 불량 감소"},
+ "노광":{d:[["Line_CD (+)",19.5],["Energy_Exposure (+)",15.7],["Wavelength (−)",3.6],["Resolution (+)",2.5]],n:"Spearman ρ × 100 · Line_CD가 최상위 관리 변수"},
+ "에칭":{d:[["Thin F2 (+)",57.2],["Thin F4 (+)",57.2],["Thin F3 (+)",42.4],["Selectivity (+)",16.5],["Source_Power (+)",16.2],["Temp_Etching (+)",11.8]],n:"Spearman ρ × 100 · 잔막 두께(Thin F2/F4/F3)가 압도적"},
+ "이온주입":{d:[["Furance_Temp (−)",19.0],["Temp_implantation (+)",13.3],["RTA_Temp (+)",11.5],["input_Energy (−)",2.0]],n:"Spearman ρ × 100 · 온도 변수군 중심"}
+};
+const sel=document.getElementById("procSel");
+Object.keys(infl).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;sel.appendChild(o)});
+function drawInfl(){const v=sel.value;
+ const keys=v==="all"?Object.keys(infl):[v];
+ const rows=keys.flatMap(k=>infl[k].d.slice(0,v==="all"?2:99).map(([n,x])=>[`${k} · ${n}`,x]));
+ bars("infl",rows,Math.max(...rows.map(r=>r[1])),"","");
+ document.getElementById("inflNote").textContent=v==="all"?"공정별 상위 2개 변수 (단위는 공정별로 상이하므로 공정 선택 후 상세 확인)":infl[v].n;}
+sel.onchange=drawInfl;drawInfl();
+
+const CH=[["노광 · 패턴불량 Wafer(%)",[7.79,8.38,5.72]],["포토 · 패턴불량 Wafer(%)",[8.18,7.95,5.63]],["에칭 · 패턴불량 Wafer(%)",[6.93,6.39,8.51]],["산화 · 패턴불량 Wafer(%)",[6.28,8.00,7.63]],["노광 · 평균 Target",[106.4,103.1,99.7]],["포토 · 평균 Target",[105.2,106.6,97.2]],["에칭 · 평균 Target",[100.5,102.4,106.5]],["산화 · 평균 Target",[101.2,102.4,106.0]]];
+document.getElementById("chTbl").innerHTML="<tr><th>공정</th><th>CH1</th><th>CH2</th><th>CH3</th></tr>"+CH.map(([n,v])=>{const m=Math.max(...v);return `<tr><td>${n}</td>${v.map(x=>`<td class="${x===m?"hi":""}">${x}</td>`).join("")}</tr>`}).join("");
+</script>
+</body>
+</html>
